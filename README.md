@@ -44,6 +44,9 @@ password secret. Render generates `JWT_SECRET`.
 
 The Expo app is not deployed by this Blueprint; set `EXPO_PUBLIC_API_URL` in its
 build environment to the deployed API URL when configuring an app deployment.
+Sign-in also needs `EXPO_PUBLIC_GITHUB_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_CLIENT_ID`
+(see `app/.env.example`), with the web app's origin registered as each provider's
+redirect URI.
 For a web deployment, also set the API's `CORS_ORIGINS` to the web app's exact
 origin.
 
