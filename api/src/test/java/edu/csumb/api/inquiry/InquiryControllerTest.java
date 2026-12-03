@@ -107,6 +107,20 @@ class InquiryControllerTest extends ApiIntegrationTest {
                 .body("detail", equalTo("This post is no longer available"));
     }
 
+    // The app hides the Ask box on adopted pets, so the API must also say no to a direct call.
+    @Test
+    void adoptedPetIs400AndNothingIsSaved() {
+        jdbc.update("UPDATE adoption_posts SET status = 'ADOPTED' WHERE id = ?", luna);
+
+        given().auth().oauth2(adopter).contentType(ContentType.JSON).body(Map.of("message", "Is she still here?"))
+                .when().post("/posts/" + luna + "/inquiries")
+                .then().statusCode(400)
+                .contentType("application/problem+json")
+                .body("detail", equalTo("This pet has already been adopted"));
+
+        assertEquals(0, inquiryCount());
+    }
+
     // Ownership test: each user only ever sees the inquiries they sent.
     @Test
     void usersOnlySeeTheirOwnInquiries() {
