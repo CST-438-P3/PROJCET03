@@ -8,6 +8,7 @@ type Loader = (zip: string, distance: number, species?: undefined, page?: number
 
 // `hovered` and `focused` are only set on web and are missing from the native types.
 type ButtonState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
+type SpeciesTab = 'ALL' | 'CAT' | 'DOG';
 
 type NearbyScreenProps = {
   loadPets?: Loader;
@@ -33,6 +34,9 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
+  const [speciesTab, setSpeciesTab] = useState<SpeciesTab>('ALL');
+
+  const visiblePets = speciesTab === 'ALL' ? pets : pets.filter((pet) => pet.species === speciesTab);
 
   async function search(nextPage = 0) {
     setLoading(true);
@@ -51,6 +55,7 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
         setTotalElements(result.totalElements);
       }
       setPage(nextPage);
+      if (nextPage === 0) setSpeciesTab('ALL');
       setSearched(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "We couldn't load nearby pets. Please try again.");
@@ -113,9 +118,28 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
           </Pressable>
         </View>
         {error && <Text role="alert" style={styles.error}>{error}</Text>}
-        {searched && !loading && pets.length === 0 && <Text style={styles.empty}>No pets within {distance} miles.</Text>}
+        {searched && (
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {([
+              ['ALL', 'All pets'],
+              ['CAT', 'Cats'],
+              ['DOG', 'Dogs'],
+            ] as const).map(([value, label]) => (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: speciesTab === value }}
+                onPress={() => setSpeciesTab(value)}
+                style={[styles.tab, speciesTab === value && styles.tabSelected]}
+              >
+                <Text style={[styles.tabText, speciesTab === value && styles.tabTextSelected]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {searched && !loading && visiblePets.length === 0 && <Text style={styles.empty}>No {speciesTab === 'CAT' ? 'cats' : speciesTab === 'DOG' ? 'dogs' : 'pets'} within {distance} miles.</Text>}
         <View accessibilityLabel="Nearby pet results" style={styles.results}>
-          {pets.map((pet) => (
+          {visiblePets.map((pet) => (
             <Pressable
               key={pet.id}
               role="button"
@@ -179,6 +203,11 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: color.ink },
   buttonText: { color: color.surface, fontFamily: font.semiBold, fontSize: 17 },
   error: { backgroundColor: color.ink, color: color.surface, borderRadius: 12, padding: 12 },
+  tabs: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: 24, padding: 4, gap: 4 },
+  tab: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
+  tabSelected: { backgroundColor: color.ink },
+  tabText: { color: color.ink, fontFamily: font.semiBold, fontSize: 15 },
+  tabTextSelected: { color: color.surface },
   empty: { color: color.ink, fontFamily: font.semiBold, fontSize: 18, paddingVertical: 20 },
   results: { gap: 12 },
   card: { backgroundColor: color.surface, borderRadius: 18, padding: 18, gap: 8 },

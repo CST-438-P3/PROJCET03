@@ -5,7 +5,7 @@ import { tokenStore } from '../tokenStore';
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't use import
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
-jest.mock('../useSignIn', () => ({ useSignIn: () => async () => true }));
+jest.mock('../useSignIn', () => ({ useSignIn: () => async () => true, useDevSignIn: () => async () => true }));
 jest.mock('../tokenStore', () => {
   let t: string | null = null;
   return { tokenStore: { get: jest.fn(async () => t), set: jest.fn(async (v: string) => { t = v; }), clear: jest.fn(async () => { t = null; }) } };

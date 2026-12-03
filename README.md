@@ -24,6 +24,10 @@ docker compose up --build        # first time 3-6 min; ready at "Started ApiAppl
 ```
 
 Then open http://localhost:8080/actuator/health and look for `"status":"UP"`.
+
+For local testing, the login screen includes **Dev sign in**. It uses the local
+developer account and requires the API from `docker compose up --build`; Compose
+sets `DEV_AUTH_ENABLED=true`. The endpoint is disabled by default everywhere else.
 Swagger UI: http://localhost:8080/swagger-ui.html
 
 App (optional, second terminal): `cd app && npm ci && npm run web`, then open http://localhost:8081.

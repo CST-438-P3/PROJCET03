@@ -5,6 +5,7 @@ import edu.csumb.api.post.Species;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,8 @@ import org.springframework.web.client.RestClient;
 @Profile("pet-provider")
 public class RescueGroupsPetListingProvider implements PetListingProvider {
     private final RestClient client;
+
+    @Autowired
     public RescueGroupsPetListingProvider(
             @Value("${app.rescue-groups.base-url:https://api.rescuegroups.org/v5}") String baseUrl,
             @Value("${app.rescue-groups.api-key:}") String apiKey) {
