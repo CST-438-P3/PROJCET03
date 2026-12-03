@@ -119,3 +119,17 @@ test("Android's back button goes back to search", async () => {
   expect(onBack).toHaveBeenCalled();
   addListener.mockRestore();
 });
+
+test('an available pet has the Ask about box (S9)', async () => {
+  await render(<PostDetailScreen postId={7} onBack={() => {}} loadPost={async () => mochi} />);
+
+  expect(await screen.findByRole('heading', { name: 'Ask about Mochi' })).toBeTruthy();
+  expect(screen.getByLabelText('Message about Mochi')).toBeTruthy();
+});
+
+test('an adopted pet has no Ask about box', async () => {
+  await render(<PostDetailScreen postId={7} onBack={() => {}} loadPost={async () => ({ ...mochi, status: 'ADOPTED' })} />);
+
+  expect(await screen.findByText('Mochi found a home')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Ask about Mochi' })).toBeNull();
+});
