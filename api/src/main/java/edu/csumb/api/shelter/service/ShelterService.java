@@ -44,6 +44,12 @@ public class ShelterService {
         return ShelterResponse.from(find(shelterId));
     }
 
+    /** Returns the shelters this user is staff for, sorted by name, or an empty list if they are staff nowhere (S7). */
+    @Transactional(readOnly = true)
+    public List<ShelterResponse> mine(long userId) {
+        return shelters.findForStaff(userId).stream().map(ShelterResponse::from).toList();
+    }
+
     /** Returns the shelter's staff sorted by email, or throws NotFoundException if there is no such shelter. */
     @Transactional(readOnly = true)
     public List<StaffMember> staff(long shelterId) {

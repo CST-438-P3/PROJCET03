@@ -14,6 +14,11 @@ public interface ShelterRepository extends JpaRepository<Shelter, Long> {
     @Query(value = "SELECT shelter_id FROM shelter_staff WHERE user_id = :userId", nativeQuery = true)
     Set<Long> findShelterIdsForStaff(@Param("userId") long userId);
 
+    /** The shelters this user is staff for, sorted by name, for GET /shelters/mine. */
+    @Query(value = "SELECT s.* FROM shelters s JOIN shelter_staff st ON st.shelter_id = s.id "
+        + "WHERE st.user_id = :userId ORDER BY s.name, s.id", nativeQuery = true)
+    List<Shelter> findForStaff(@Param("userId") long userId);
+
     /** Says whether this ZIP code is in zip_codes, which shelters.zip_code must point to. */
     @Query(value = "SELECT EXISTS (SELECT 1 FROM zip_codes WHERE zip = :zip)", nativeQuery = true)
     boolean zipExists(@Param("zip") String zip);

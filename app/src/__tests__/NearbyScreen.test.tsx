@@ -51,6 +51,17 @@ test('the Admin button shows only when onOpenAdmin is given', async () => {
   expect(view.queryByRole('button', { name: 'Admin' })).toBeNull();
 });
 
+test('the My shelter button shows only when onOpenMyShelter is given', async () => {
+  const onOpenMyShelter = jest.fn();
+  const view = await render(<NearbyScreen loadPets={async () => []} onOpenMyShelter={onOpenMyShelter} />);
+
+  await fireEvent.press(view.getByRole('button', { name: 'My shelter' }));
+  expect(onOpenMyShelter).toHaveBeenCalled();
+
+  await view.rerender(<NearbyScreen loadPets={async () => []} />);
+  expect(view.queryByRole('button', { name: 'My shelter' })).toBeNull();
+});
+
 test('The My favorites button opens favorites', async () => {
   const onOpenFavorites = jest.fn();
   const view = await render(<NearbyScreen loadPets={async () => pets} onOpenFavorites={onOpenFavorites} />);

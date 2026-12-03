@@ -80,3 +80,16 @@ export interface StaffMember {
   email: string;
   displayName?: string;
 }
+
+// The body of POST /posts, the PostCreate schema. Leave optional fields out instead of sending "".
+export interface PostInput {
+  shelterId: number;
+  name: string;
+  species: Species;
+  breed?: string;
+  sex?: Sex;
+  size?: Size;
+  ageMonths?: number;
+  description?: string;
+  photoUrl?: string;
+}
