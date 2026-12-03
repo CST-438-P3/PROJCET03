@@ -58,11 +58,10 @@ const PROVIDERS: { id: Provider; name: string; Logo: () => React.JSX.Element }[]
 type ButtonState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
 
 /** The first screen. `onSignIn` resolves when signed in and throws to show an error. */
-export function LoginScreen({ onSignIn, onDevSignIn }: {
+export function LoginScreen({ onSignIn }: {
   onSignIn: (provider: Provider) => Promise<void>;
-  onDevSignIn?: () => Promise<void>;
 }) {
-  const [pending, setPending] = useState<Provider | 'dev' | null>(null);
+  const [pending, setPending] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { width, height } = useWindowDimensions();
   const wide = width >= WIDE;
@@ -74,19 +73,6 @@ export function LoginScreen({ onSignIn, onDevSignIn }: {
       await onSignIn(provider);
     } catch (e) {
       // The API's detail carries the PRD's copy, e.g. "This email is registered with GitHub".
-      setError((e instanceof ApiError && e.problem.detail) || FALLBACK_ERROR);
-    } finally {
-      setPending(null);
-    }
-  }
-
-  async function devSignIn() {
-    if (!onDevSignIn) return;
-    setPending('dev');
-    setError(null);
-    try {
-      await onDevSignIn();
-    } catch (e) {
       setError((e instanceof ApiError && e.problem.detail) || FALLBACK_ERROR);
     } finally {
       setPending(null);
@@ -159,16 +145,6 @@ export function LoginScreen({ onSignIn, onDevSignIn }: {
                 );
               })}
             </View>
-            {onDevSignIn && (
-              <Pressable
-                role="button"
-                disabled={pending !== null}
-                onPress={() => void devSignIn()}
-                style={[styles.devButton, pending !== null && styles.buttonDisabled]}
-              >
-                <Text style={styles.devButtonLabel}>{pending === 'dev' ? 'Signing in…' : 'Dev sign in'}</Text>
-              </Pressable>
-            )}
           </View>
         </SafeAreaView>
       </ScrollView>
@@ -220,6 +196,4 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: color.surfaceDisabled },
   buttonLabel: { color: color.ink, fontFamily: font.semiBold, fontSize: 18, lineHeight: 24 },
   buttonLabelDisabled: { color: color.onSurfaceDisabled },
-  devButton: { alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8 },
-  devButtonLabel: { color: color.ink, fontFamily: font.semiBold, fontSize: 14, textDecorationLine: 'underline' },
 });

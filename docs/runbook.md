@@ -240,7 +240,6 @@ docker compose up --build
 | The browser says it can't reach `localhost:8080` | The API is not running. Look at the step 2 terminal: is it still open, and does it show `Started ApiApplication`? If it stopped with an error, find that error in this table. |
 | The app shows "We couldn't load nearby pets" | The API is not running. Start it with step 2 and check step 3. |
 | Sign-in with real GitHub or Google returns 401 | Expected without OAuth keys. Copy `.env.example` to `.env`, fill in `GITHUB_*` / `GOOGLE_*`, run `docker compose up` again. Never commit `.env`. |
-| Dev sign-in stays on the login page | Start the API with `docker compose up --build`, confirm `http://localhost:8080/actuator/health` works, then reload Expo. The local Compose API sets `DEV_AUTH_ENABLED=true`. |
 
 If something else fails, open an issue with the step number, the exact command, the full output,
 what you expected, and your OS and Docker version (`docker --version`).

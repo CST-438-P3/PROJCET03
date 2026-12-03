@@ -19,16 +19,9 @@ export class ApiError extends Error {
 }
 
 let unauthorized: () => void = () => {};
-let devBypass = false;
-
 /** Runs after any 401 has cleared the token, so the app can go back to the login page. */
 export function onUnauthorized(fn: () => void): void {
   unauthorized = fn;
-}
-
-/** Enables the local UI-only mode, where API 401s must not return to login. */
-export function setDevBypass(enabled: boolean): void {
-  devBypass = enabled;
 }
 
 /**
@@ -42,7 +35,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body) headers.set('Content-Type', 'application/json');
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (res.status === 401 && !devBypass) {
+  if (res.status === 401) {
     await tokenStore.clear();
     unauthorized();
   }

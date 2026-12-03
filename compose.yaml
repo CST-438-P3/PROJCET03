@@ -32,7 +32,6 @@ services:
       # A local-only key. Production uses a different one set in Render.
       JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-at-least-32-bytes}
       CORS_ORIGINS: http://localhost:8081
-      DEV_AUTH_ENABLED: "true"
       # Lets the web app search without signing in, for local runs only.
       PUBLIC_NEARBY: "true"
       # Live Rescue Groups data instead of the 3 fake pets: set both in .env (see .env.example).

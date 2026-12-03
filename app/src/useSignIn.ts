@@ -1,6 +1,6 @@
 import { makeRedirectUri, useAuthRequest } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { api, setDevBypass } from './api';
+import { api } from './api';
 import type { Provider } from './LoginScreen';
 import { tokenStore } from './tokenStore';
 
@@ -38,17 +38,6 @@ export function useSignIn(): (provider: Provider) => Promise<boolean> {
       body: JSON.stringify({ code: result.params.code, codeVerifier: request.codeVerifier, redirectUri: request.redirectUri }),
     });
     await tokenStore.set(token);
-    return true;
-  };
-}
-
-/** Development-only client shortcut. It never contacts an OAuth provider or API. */
-export function useDevSignIn(): () => Promise<boolean> {
-  return async () => {
-    // This button is intentionally a UI-only bypass for local development.
-    // It must not be used as authentication in a deployed build.
-    setDevBypass(true);
-    await tokenStore.clear();
     return true;
   };
 }

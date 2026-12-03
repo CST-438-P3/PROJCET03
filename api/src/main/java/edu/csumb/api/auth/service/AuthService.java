@@ -29,8 +29,6 @@ public class AuthService {
 
     /** Longest display name, the same as maxLength in openapi.yaml. */
     private static final int DISPLAY_NAME_MAX_LENGTH = 100;
-    private static final String DEV_EMAIL = "dev@localhost.test";
-
     public record SignedIn(String token, User user) {
     }
 
@@ -57,13 +55,6 @@ public class AuthService {
         String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
         User user = findUser(provider, providerUserId)
                 .orElseGet(() -> create(provider, providerUserId, cleanEmail, name));
-        return new SignedIn(issueToken(user), user);
-    }
-
-    /** Creates/reuses a local developer account without contacting an OAuth provider. */
-    public SignedIn devSignIn() {
-        User user = users.findByEmailIgnoreCase(DEV_EMAIL)
-                .orElseGet(() -> tx.execute(status -> users.saveAndFlush(new User(DEV_EMAIL, "Developer"))));
         return new SignedIn(issueToken(user), user);
     }
 

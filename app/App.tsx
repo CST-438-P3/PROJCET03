@@ -7,7 +7,7 @@ import {
   BricolageGrotesque_800ExtraBold,
 } from '@expo-google-fonts/bricolage-grotesque';
 import { View } from 'react-native';
-import { api, onUnauthorized, setDevBypass } from './src/api';
+import { api, onUnauthorized } from './src/api';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdminScreen } from './src/AdminScreen';
 import { FavoritesScreen } from './src/FavoritesScreen';
@@ -19,7 +19,7 @@ import { PostDetailScreen } from './src/PostDetailScreen';
 import { rolesFromToken } from './src/roles';
 import { listMyShelters } from './src/staffApi';
 import { tokenStore } from './src/tokenStore';
-import { useDevSignIn, useSignIn } from './src/useSignIn';
+import { useSignIn } from './src/useSignIn';
 
 // The pet whose detail page is open. Search results have a distance, favorites don't.
 type OpenPet = { id: number; distanceMiles?: number };
@@ -36,11 +36,9 @@ export default function App() {
   const [myShelterOpen, setMyShelterOpen] = useState(false);
 
   const signIn = useSignIn();
-  const devSignIn = useDevSignIn();
 
   // Back to the login page with every screen closed: on sign out, and on any 401 (expired token).
   const signOut = useCallback(() => {
-    setDevBypass(false);
     setSignedIn(false);
     setIsAdmin(false);
     setOpenPet(null);
@@ -90,7 +88,6 @@ export default function App() {
       {!signedIn && (
         <LoginScreen
           onSignIn={async (provider) => { if (await signIn(provider)) setSignedIn(true); }}
-          onDevSignIn={async () => { if (await devSignIn()) setSignedIn(true); }}
         />
       )}
       {/* Search stays mounted under the other pages, so going back keeps the results. */}

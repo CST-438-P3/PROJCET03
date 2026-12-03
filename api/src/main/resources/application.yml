@@ -22,7 +22,6 @@ app:
   jwt-ttl: ${JWT_TTL:PT15M}
   cors-origins: ${CORS_ORIGINS:http://localhost:8081}
   # Local-only shortcut for development. Keep false in production.
-  dev-auth-enabled: ${DEV_AUTH_ENABLED:false}
   google:
     # Empty values make Google sign-in fail closed (401) without stopping the app.
     client-id: ${GOOGLE_CLIENT_ID:}
