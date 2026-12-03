@@ -18,6 +18,13 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorized: () => void = () => {};
+
+/** Runs after any 401 has cleared the token, so the app can go back to the login page. */
+export function onUnauthorized(fn: () => void): void {
+  unauthorized = fn;
+}
+
 /**
  * Calls the API with the stored JWT attached. Every screen goes through this,
  * on web and Android alike, so both platforms share one contract (openapi.yaml).
@@ -29,7 +36,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body) headers.set('Content-Type', 'application/json');
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (res.status === 401) await tokenStore.clear();
+  if (res.status === 401) {
+    await tokenStore.clear();
+    unauthorized();
+  }
   if (!res.ok) {
     const problem = await res.json().catch(() => ({ status: res.status }));
     throw new ApiError({ ...problem, status: res.status });

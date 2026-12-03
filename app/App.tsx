@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   BricolageGrotesque_400Regular,
   BricolageGrotesque_600SemiBold,
   BricolageGrotesque_800ExtraBold,
 } from '@expo-google-fonts/bricolage-grotesque';
 import { View } from 'react-native';
+import { api, onUnauthorized } from './src/api';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdminScreen } from './src/AdminScreen';
 import { FavoritesScreen } from './src/FavoritesScreen';
@@ -16,18 +17,47 @@ import { getNearbyPets } from './src/nearbyApi';
 import { PostDetailScreen } from './src/PostDetailScreen';
 import { rolesFromToken } from './src/roles';
 import { tokenStore } from './src/tokenStore';
-
-async function signIn(): Promise<void> { }
+import { useSignIn } from './src/useSignIn';
 
 // The pet whose detail page is open. Search results have a distance, favorites don't.
 type OpenPet = { id: number; distanceMiles?: number };
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(false);
+  // True until the stored token (if any) has been checked, so a reload doesn't flash the login page.
+  const [restoring, setRestoring] = useState(true);
   const [openPet, setOpenPet] = useState<OpenPet | null>(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+
+  const signIn = useSignIn();
+
+  // Back to the login page with every screen closed: on sign out, and on any 401 (expired token).
+  const signOut = useCallback(() => {
+    setSignedIn(false);
+    setIsAdmin(false);
+    setOpenPet(null);
+    setFavoritesOpen(false);
+    setAdminOpen(false);
+  }, []);
+
+  useEffect(() => {
+    onUnauthorized(signOut);
+    // A 401 here clears the token through api(), so only a still-valid token signs you in.
+    void (async () => {
+      try {
+        if (await tokenStore.get()) {
+          await api('/users/me');
+          setSignedIn(true);
+        }
+      } catch {
+        // Expired or unreachable: show the login page.
+      } finally {
+        setRestoring(false);
+      }
+    })();
+  }, [signOut]);
 
   // After sign-in, reads the token's roles to decide whether to show the Admin button.
   useEffect(() => {
@@ -39,11 +69,11 @@ export default function App() {
     BricolageGrotesque_800ExtraBold,
   });
   // If the font fails to load, carry on with the system face rather than a blank screen.
-  if (!loaded && !error) return null;
+  if ((!loaded && !error) || restoring) return null;
 
   return (
     <SafeAreaProvider>
-      {!signedIn && <LoginScreen onSignIn={async () => { await signIn(); setSignedIn(true); }} />}
+      {!signedIn && <LoginScreen onSignIn={async (provider) => { if (await signIn(provider)) setSignedIn(true); }} />}
       {/* Search stays mounted under the other pages, so going back keeps the results. */}
       {signedIn && (
         <View style={{ flex: 1, display: openPet || adminOpen || favoritesOpen ? 'none' : 'flex' }}>
@@ -52,6 +82,7 @@ export default function App() {
             onOpenPet={setOpenPet}
             onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
             onOpenFavorites={() => setFavoritesOpen(true)}
+            onSignOut={() => void tokenStore.clear().then(signOut)}
           />
         </View>
       )}

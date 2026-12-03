@@ -1,4 +1,4 @@
-import { api, ApiError } from '../api';
+import { api, ApiError, onUnauthorized } from '../api';
 import { tokenStore } from '../tokenStore';
 
 jest.mock('../tokenStore', () => {
@@ -45,4 +45,14 @@ test('clears the token on 401', async () => {
   mockFetch(401, { title: 'Unauthorized' });
   await expect(api('/users/me')).rejects.toBeInstanceOf(ApiError);
   expect(await tokenStore.get()).toBeNull();
+});
+
+test('a 401 clears the token and tells the app', async () => {
+  const signedOut = jest.fn();
+  onUnauthorized(signedOut);
+  await tokenStore.set('expired');
+  mockFetch(401, { status: 401 });
+  await expect(api('/users/me')).rejects.toBeInstanceOf(ApiError);
+  expect(await tokenStore.get()).toBeNull();
+  expect(signedOut).toHaveBeenCalledTimes(1);
 });
