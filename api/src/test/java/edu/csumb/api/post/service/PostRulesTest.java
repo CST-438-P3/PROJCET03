@@ -21,6 +21,9 @@ import edu.csumb.api.post.Size;
 import edu.csumb.api.post.Species;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PostRulesTest {
 
@@ -97,19 +100,18 @@ class PostRulesTest {
         assertNull(check("Max", Species.DOG, null, null, null).description());
     }
 
-    @Test
-    void httpAndHttpsPhotoUrlsPass() {
-        assertDoesNotThrow(() -> check("Mochi", Species.CAT, 12, null, "http://example.com/a.png"));
-        assertDoesNotThrow(() -> check("Mochi", Species.CAT, 12, null, "HTTPS://example.com/a.png"));
+    @ParameterizedTest
+    @ValueSource(strings = {"http://example.com/a.png", "HTTPS://example.com/a.png", "https://example.com:8443/a?x=1"})
+    void httpAndHttpsPhotoUrlsPass(String url) {
+        assertDoesNotThrow(() -> check("Mochi", Species.CAT, 12, null, url));
     }
 
-    @Test
-    void badPhotoUrlIsRejected() {
-        String message = "Photo URL must be an http or https link";
-        assertEquals(message, errorFor("Mochi", Species.CAT, 12, null, "ftp://example.com/a.png"));
-        assertEquals(message, errorFor("Mochi", Species.CAT, 12, null, "not a link"));
-        assertEquals(message, errorFor("Mochi", Species.CAT, 12, null, "https://"));
-        assertEquals(message, errorFor("Mochi", Species.CAT, 12, null, "mochi.jpg"));
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "ftp://example.com/a.png", "not a link", "https://", "http://", "mochi.jpg", "//example.com/a.png",
+        "javascript:alert(1)", "data:image/png;base64,AAAA", "https://exa mple.com/a.png"})
+    void badPhotoUrlIsRejected(String url) {
+        assertEquals("Photo URL must be an http or https link", errorFor("Mochi", Species.CAT, 12, null, url));
     }
 
     @Test
@@ -242,5 +244,33 @@ class PostRulesTest {
         BadRequestException e = assertThrows(BadRequestException.class, () -> PostRules.checkStatus(null));
         assertEquals("Status is required", e.getMessage());
         assertEquals(PostStatus.ADOPTED, PostRules.checkStatus(PostStatus.ADOPTED));
+    }
+
+    @Test
+    void listReturnsTheStatusToFilterBy() {
+        assertEquals(PostStatus.AVAILABLE, PostRules.checkList(0, 1, "AVAILABLE"));
+        assertEquals(PostStatus.ADOPTED, PostRules.checkList(3, 50, " ADOPTED "));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  "})
+    void listWithNoStatusMeansEveryStatus(String status) {
+        assertNull(PostRules.checkList(0, 20, status));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SOLD", "available", "PENDING"})
+    void listRejectsAStatusThatIsNotInTheContract(String status) {
+        BadRequestException e = assertThrows(BadRequestException.class, () -> PostRules.checkList(0, 20, status));
+        assertEquals("Status must be AVAILABLE or ADOPTED", e.getMessage());
+    }
+
+    @Test
+    void listNamesEveryProblemAtOnce() {
+        BadRequestException e = assertThrows(BadRequestException.class, () -> PostRules.checkList(-1, 51, "SOLD"));
+        assertEquals("Page must be 0 or more; Size must be between 1 and 50; Status must be AVAILABLE or ADOPTED",
+            e.getMessage());
+        assertThrows(BadRequestException.class, () -> PostRules.checkList(0, 0, null));
     }
 }

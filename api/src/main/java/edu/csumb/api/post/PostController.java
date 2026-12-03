@@ -13,9 +13,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** POST /posts and GET, PUT, PATCH, DELETE /posts/{postId} from openapi.yaml. */
+/** GET and POST /posts, and GET, PUT, PATCH, DELETE /posts/{postId} from openapi.yaml. */
 @RestController
 @RequestMapping("/posts")
 public class PostController {
@@ -25,6 +26,18 @@ public class PostController {
     /** Creates the controller with the service that does the work. */
     public PostController(PostService postService) {
         this.postService = postService;
+    }
+
+    /**
+     * Returns one page of posts, newest first, for one shelter if shelterId is given and with one status if status
+     * is given (S7). status is read as text so a wrong value gets our 400 message instead of Spring's.
+     */
+    @GetMapping
+    public PostPage list(@RequestParam(required = false) Long shelterId,
+                         @RequestParam(required = false) String status,
+                         @RequestParam(defaultValue = "0") int page,
+                         @RequestParam(defaultValue = "20") int size) {
+        return postService.list(shelterId, status, page, size);
     }
 
     /** Creates a post for a shelter the signed-in user is staff for (S7). */
@@ -65,4 +78,4 @@ public class PostController {
     private static long userId(Jwt jwt) {
         return Long.parseLong(jwt.getSubject());
     }
-}
+}
