@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminStyles } from './adminStyles';
@@ -29,6 +29,8 @@ export function MyShelterScreen({ onBack, onOpenPost, api = staffApi }: MyShelte
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // Counts post requests, so an older, slower answer can't replace the list after the user switched tabs.
+  const latestRequest = useRef(0);
 
   useBackButton(onBack);
 
@@ -45,12 +47,14 @@ export function MyShelterScreen({ onBack, onOpenPost, api = staffApi }: MyShelte
 
   const loadPosts = useCallback(async () => {
     if (!shelter) return;
+    const request = ++latestRequest.current;
     setError(null);
     setPosts(null);
     try {
-      setPosts(await api.listShelterPosts(shelter.id, status));
+      const found = await api.listShelterPosts(shelter.id, status);
+      if (request === latestRequest.current) setPosts(found);
     } catch {
-      setError(LOAD_POSTS_ERROR);
+      if (request === latestRequest.current) setError(LOAD_POSTS_ERROR);
     }
   }, [api, shelter, status]);
 

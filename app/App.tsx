@@ -101,9 +101,11 @@ export default function App() {
       )}
       {signedIn && adminOpen && <AdminScreen onBack={() => setAdminOpen(false)} />}
 
-      {/* Like favorites, My shelter closes while a pet is open, so it reloads when you come back. */}
-      {signedIn && myShelterOpen && !openPet && (
-        <MyShelterScreen onBack={() => setMyShelterOpen(false)} onOpenPost={(post) => setOpenPet({ id: post.id })} />
+      {/* My shelter stays mounted under an open post, like search, so going back keeps the picked shelter and tab. */}
+      {signedIn && myShelterOpen && (
+        <View style={{ flex: 1, display: openPet ? 'none' : 'flex' }}>
+          <MyShelterScreen onBack={() => setMyShelterOpen(false)} onOpenPost={(post) => setOpenPet({ id: post.id })} />
+        </View>
       )}
 
       {/* Favorites closes while a pet is open, so it reloads when you come back and a removed heart is gone. */}

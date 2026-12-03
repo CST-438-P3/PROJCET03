@@ -116,3 +116,19 @@ test('the back arrow and Android back both go back', async () => {
   expect(onBack).toHaveBeenCalledTimes(2);
   addListener.mockRestore();
 });
+
+test('a slow answer for the tab you left does not replace the tab you are on', async () => {
+  let answerAvailable: (posts: Post[]) => void = () => {};
+  const listShelterPosts = jest.fn((_shelterId: number, status: string) =>
+    status === 'AVAILABLE' ? new Promise<Post[]>((resolve) => { answerAvailable = resolve; }) : Promise.resolve([max]));
+  await render(<MyShelterScreen onBack={() => {}} onOpenPost={() => {}} api={fakeApi({ listShelterPosts })} />);
+  await screen.findByRole('tab', { name: 'Adopted' });
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Adopted' }));
+  expect(await screen.findByText('Max')).toBeTruthy();
+  // The first request (Available) answers only now, after the user moved on.
+  await act(async () => answerAvailable([mochi]));
+
+  expect(screen.getByText('Max')).toBeTruthy();
+  expect(screen.queryByText('Mochi')).toBeNull();
+});
