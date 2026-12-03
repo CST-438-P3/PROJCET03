@@ -4,6 +4,7 @@ import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from './api';
 import { FavoriteButton } from './FavoriteButton';
+import { InquiryBox } from './InquiryBox';
 import { getPost } from './postsApi';
 import { color, font } from './theme';
 import { Post } from './types';
@@ -173,6 +174,9 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
               <Text style={styles.adoptedText}>{post.name} found a home</Text>
             </View>
           )}
+
+          {/* Only pets still looking for a home can be asked about (S9) */}
+          {!adopted && <InquiryBox postId={post.id} petName={post.name} />}
         </View>
       </ScrollView>
     </SafeAreaView>
