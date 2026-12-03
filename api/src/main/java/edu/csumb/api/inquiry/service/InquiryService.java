@@ -1,5 +1,6 @@
 package edu.csumb.api.inquiry.service;
 
+import edu.csumb.api.error.BadRequestException;
 import edu.csumb.api.error.NotFoundException;
 import edu.csumb.api.inquiry.Inquiry;
 import edu.csumb.api.inquiry.InquiryPage;
@@ -7,6 +8,7 @@ import edu.csumb.api.inquiry.InquiryRepository;
 import edu.csumb.api.inquiry.InquiryResponse;
 import edu.csumb.api.post.AdoptionPost;
 import edu.csumb.api.post.PostRepository;
+import edu.csumb.api.post.PostStatus;
 import edu.csumb.api.user.User;
 import edu.csumb.api.user.UserRepository;
 import java.util.List;
@@ -32,7 +34,7 @@ public class InquiryService {
     private final PostRepository posts;
     private final UserRepository users;
 
-    // Creates the service with the repositories it reads and writes.
+    /** Creates the service with the repositories it reads and writes. */
     public InquiryService(InquiryRepository inquiries, PostRepository posts, UserRepository users) {
         this.inquiries = inquiries;
         this.posts = posts;
@@ -40,14 +42,18 @@ public class InquiryService {
     }
 
     /**
-     * Sends a message about a post from this user. Throws 400 for an empty message, 404 when the post is gone,
-     * 401 when the user was deleted but their token hasn't expired yet */
-
+     * Sends a message about a post from this user. Throws 400 for an empty message or an adopted pet,
+     * 404 when the post is gone, 401 when the user was deleted but their token hasn't expired yet.
+     */
     @Transactional
     public InquiryResponse send(long userId, long postId, String message) {
         String checkedMessage = InquiryRules.checkMessage(message);
         AdoptionPost post = posts.findById(postId)
                 .orElseThrow(() -> new NotFoundException("This post is no longer available"));
+        // The app hides the Ask box on adopted pets, but someone could still call the API directly.
+        if (post.getStatus() == PostStatus.ADOPTED) {
+            throw new BadRequestException("This pet has already been adopted");
+        }
         User sender = users.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in again"));
 
@@ -55,7 +61,7 @@ public class InquiryService {
         return toResponse(saved, post.getName(), sender);
     }
 
-    // Returns one page of the inquiries this user sent, newest first.
+    /** Returns one page of the inquiries this user sent, newest first. */
     @Transactional(readOnly = true)
     public InquiryPage listMine(long userId, int page, int size) {
         InquiryRules.checkPage(page, size);
