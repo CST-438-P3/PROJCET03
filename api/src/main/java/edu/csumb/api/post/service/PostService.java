@@ -4,12 +4,21 @@ import edu.csumb.api.error.ForbiddenException;
 import edu.csumb.api.error.NotFoundException;
 import edu.csumb.api.favorite.FavoriteRepository;
 import edu.csumb.api.post.AdoptionPost;
+import edu.csumb.api.post.PostPage;
 import edu.csumb.api.post.PostRepository;
 import edu.csumb.api.post.PostRequest;
 import edu.csumb.api.post.PostResponse;
+import edu.csumb.api.post.PostStatus;
 import edu.csumb.api.post.PostStatusRequest;
 import edu.csumb.api.post.PostUpdateRequest;
 import edu.csumb.api.shelter.ShelterRepository;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +59,29 @@ public class PostService {
                 checked.description(),
                 checked.photoUrl()));
         return PostResponse.from(post);
+    }
+
+    /**
+     * Returns one page of posts, newest first, optionally for one shelter and one status (S7).
+     * A shelter that does not exist simply has no posts, so it gives an empty page, not 404, as in openapi.yaml.
+     */
+    @Transactional(readOnly = true)
+    public PostPage list(Long shelterId, String status, int page, int size) {
+        PostStatus checkedStatus = PostRules.checkList(page, size, status);
+        Specification<AdoptionPost> matches = (post, query, where) -> {
+            List<Predicate> rules = new ArrayList<>();
+            if (shelterId != null) {
+                rules.add(where.equal(post.get("shelter").get("id"), shelterId));
+            }
+            if (checkedStatus != null) {
+                rules.add(where.equal(post.get("status"), checkedStatus));
+            }
+            return where.and(rules.toArray(new Predicate[0]));
+        };
+        Page<AdoptionPost> found = posts.findAll(matches,
+                PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
+        return new PostPage(page, size, found.getTotalElements(), found.getTotalPages(),
+                found.map(PostResponse::from).getContent());
     }
 
     /**

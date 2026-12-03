@@ -31,6 +31,9 @@ public final class PostRules {
     /** Longest photo URL, the same as maxLength in openapi.yaml. */
     public static final int PHOTO_URL_MAX_LENGTH = 500;
 
+    /** Most posts on one page of GET /posts, the same as the Size parameter's maximum in openapi.yaml. */
+    public static final int PAGE_SIZE_MAX = 50;
+
     /** The fields of a post after a check, cleaned and ready to save; save these values, not the raw ones. */
     public record CheckedPost(String name, Species species, String breed, Sex sex, Size size,
             Integer ageMonths, String description, String photoUrl) {
@@ -119,6 +122,32 @@ public final class PostRules {
         }
         return new CheckedPost(name, species, breed, sex == null ? Sex.UNKNOWN : sex, size,
             ageMonths, description, photoUrl);
+    }
+
+    /**
+     * Checks the page, size and status of GET /posts and returns the status to filter by, or null for every status.
+     * Throws BadRequestException listing every problem, so a user can fix them all at once.
+     */
+    public static PostStatus checkList(int page, int size, String status) {
+        List<String> errors = new ArrayList<>();
+        if (page < 0) {
+            errors.add("Page must be 0 or more");
+        }
+        if (size < 1 || size > PAGE_SIZE_MAX) {
+            errors.add("Size must be between 1 and " + PAGE_SIZE_MAX);
+        }
+        PostStatus checkedStatus = null;
+        if (status != null && !status.isEmpty()) {
+            try {
+                checkedStatus = PostStatus.valueOf(status);
+            } catch (IllegalArgumentException notAStatus) {
+                errors.add("Status must be AVAILABLE or ADOPTED");
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new BadRequestException(String.join("; ", errors));
+        }
+        return checkedStatus;
     }
 
     /** Says whether a user who is staff at the given shelters may edit or delete a post of that shelter (S7). */
