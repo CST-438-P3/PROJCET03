@@ -22,7 +22,7 @@ export interface NearbyPage {
   content: NearbyPet[];
 }
 
-export function getNearbyPets(zip: string, distance: number, species?: Species, page = 0, size = 10): Promise<NearbyPage> {
+export async function getNearbyPets(zip: string, distance: number, species?: Species, page = 0, size = 10): Promise<NearbyPage> {
   const params = new URLSearchParams({ zip, distance: String(distance), page: String(page), size: String(size) });
   if (species) params.set('species', species);
   return api<NearbyPage>(`/posts/nearby?${params.toString()}`);

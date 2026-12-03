@@ -58,7 +58,9 @@ const PROVIDERS: { id: Provider; name: string; Logo: () => React.JSX.Element }[]
 type ButtonState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
 
 /** The first screen. `onSignIn` resolves when signed in and throws to show an error. */
-export function LoginScreen({ onSignIn }: { onSignIn: (provider: Provider) => Promise<void> }) {
+export function LoginScreen({ onSignIn }: {
+  onSignIn: (provider: Provider) => Promise<void>;
+}) {
   const [pending, setPending] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { width, height } = useWindowDimensions();

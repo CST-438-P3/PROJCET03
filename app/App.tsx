@@ -85,7 +85,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      {!signedIn && <LoginScreen onSignIn={async (provider) => { if (await signIn(provider)) setSignedIn(true); }} />}
+      {!signedIn && (
+        <LoginScreen
+          onSignIn={async (provider) => { if (await signIn(provider)) setSignedIn(true); }}
+        />
+      )}
       {/* Search stays mounted under the other pages, so going back keeps the results. */}
       {signedIn && (
         <View style={{ flex: 1, display: openPet || adminOpen || favoritesOpen || myShelterOpen ? 'none' : 'flex' }}>

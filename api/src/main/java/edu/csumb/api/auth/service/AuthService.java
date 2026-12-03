@@ -29,7 +29,6 @@ public class AuthService {
 
     /** Longest display name, the same as maxLength in openapi.yaml. */
     private static final int DISPLAY_NAME_MAX_LENGTH = 100;
-
     public record SignedIn(String token, User user) {
     }
 

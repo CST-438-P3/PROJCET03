@@ -32,7 +32,6 @@ public class AuthController {
     private final GoogleAuthClient google;
     private final GithubAuthClient github;
     private final AuthService authService;
-
     public AuthController(GoogleAuthClient google, GithubAuthClient github, AuthService authService) {
         this.google = google;
         this.github = github;
@@ -52,4 +51,5 @@ public class AuthController {
         var signedIn = authService.signIn(Provider.GITHUB, profile.id(), profile.email(), profile.name());
         return new SessionResponse(signedIn.token(), UserResponse.from(signedIn.user()));
     }
+
 }

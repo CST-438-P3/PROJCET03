@@ -19,7 +19,6 @@ export class ApiError extends Error {
 }
 
 let unauthorized: () => void = () => {};
-
 /** Runs after any 401 has cleared the token, so the app can go back to the login page. */
 export function onUnauthorized(fn: () => void): void {
   unauthorized = fn;
