@@ -137,9 +137,9 @@ public final class PostRules {
             errors.add("Size must be between 1 and " + PAGE_SIZE_MAX);
         }
         PostStatus checkedStatus = null;
-        if (status != null && !status.isBlank()) {
+        if (status != null && !status.isEmpty()) {
             try {
-                checkedStatus = PostStatus.valueOf(status.strip());
+                checkedStatus = PostStatus.valueOf(status);
             } catch (IllegalArgumentException notAStatus) {
                 errors.add("Status must be AVAILABLE or ADOPTED");
             }

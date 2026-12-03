@@ -30,7 +30,9 @@ public class PostController {
 
     /**
      * Returns one page of posts, newest first, for one shelter if shelterId is given and with one status if status
-     * is given (S7). status is read as text so a wrong value gets our 400 message instead of Spring's.
+     * is given (S7). Like GET /posts/{postId}, this list is open to any signed-in user, not only staff: posts are
+     * public. The staff screen gets its shelterId from GET /shelters/mine. status is read as text so a wrong value
+     * gets our 400 message instead of Spring's.
      */
     @GetMapping
     public PostPage list(@RequestParam(required = false) Long shelterId,
@@ -78,4 +80,4 @@ public class PostController {
     private static long userId(Jwt jwt) {
         return Long.parseLong(jwt.getSubject());
     }
-}
+}

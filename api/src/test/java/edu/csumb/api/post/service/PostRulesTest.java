@@ -249,19 +249,18 @@ class PostRulesTest {
     @Test
     void listReturnsTheStatusToFilterBy() {
         assertEquals(PostStatus.AVAILABLE, PostRules.checkList(0, 1, "AVAILABLE"));
-        assertEquals(PostStatus.ADOPTED, PostRules.checkList(3, 50, " ADOPTED "));
+        assertEquals(PostStatus.ADOPTED, PostRules.checkList(3, 50, "ADOPTED"));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  "})
     void listWithNoStatusMeansEveryStatus(String status) {
         assertNull(PostRules.checkList(0, 20, status));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"SOLD", "available", "PENDING"})
-    void listRejectsAStatusThatIsNotInTheContract(String status) {
+    @ValueSource(strings = {"SOLD", "available", " ADOPTED ", "  "})
+    void listRejectsAStatusThatIsNotExactlyInTheContract(String status) {
         BadRequestException e = assertThrows(BadRequestException.class, () -> PostRules.checkList(0, 20, status));
         assertEquals("Status must be AVAILABLE or ADOPTED", e.getMessage());
     }

@@ -3,6 +3,7 @@ package edu.csumb.api.post;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 
 import edu.csumb.api.ApiIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +46,9 @@ class PostListTest extends ApiIntegrationTest {
             .body("totalElements", equalTo(4))
             .body("totalPages", equalTo(1))
             .body("content.name", contains("Rex", "Luna", "Max", "Mochi"))
-            .body("content[0].shelter.name", equalTo("Salinas Animal Services"));
+            .body("content[0].shelter.name", equalTo("Salinas Animal Services"))
+            // The list doesn't look up hearts, and PostResponse leaves out null fields, so favorite is not there.
+            .body("content[0].favorite", nullValue());
     }
 
     @Test
@@ -98,6 +101,16 @@ class PostListTest extends ApiIntegrationTest {
             .when().get("/posts?status=SOLD")
             .then().statusCode(400)
             .body("detail", equalTo("Status must be AVAILABLE or ADOPTED"));
+    }
+
+    /** A value that isn't a number gets our Problem body too, not Spring's default 400. */
+    @Test
+    void pageThatIsNotANumberIs400() {
+        given().auth().oauth2(user)
+            .when().get("/posts?page=abc")
+            .then().statusCode(400)
+            .body("title", equalTo("Bad Request"))
+            .body("detail", equalTo("page must be a number"));
     }
 
     @Test
