@@ -13,7 +13,7 @@ type InquiryBoxProps = {
   send?: (postId: number, message: string) => Promise<Inquiry>;
 };
 
-// "Ask about this pet": a message box on the pet's page that sends a question to the shelter (S9).
+/** "Ask about this pet": a message box on the pet's page that sends a question to the shelter (S9). */
 export function InquiryBox({ postId, petName, send = sendInquiry }: InquiryBoxProps) {
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);

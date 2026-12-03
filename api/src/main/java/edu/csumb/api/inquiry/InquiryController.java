@@ -12,18 +12,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// POST /posts/{postId}/inquiries and GET /inquiries from openapi.yaml. //
+/** POST /posts/{postId}/inquiries and GET /inquiries from openapi.yaml. */
 @RestController
 public class InquiryController {
 
     private final InquiryService inquiryService;
 
-    // Creates the controller with the service that does the work.
+    /** Creates the controller with the service that does the work. */
     public InquiryController(InquiryService inquiryService) {
         this.inquiryService = inquiryService;
     }
 
-    // Sends a message about a post to its shelter, from the signed-in user.
+    /** Sends a message about a post to its shelter, from the signed-in user. */
     @PostMapping("/posts/{postId}/inquiries")
     @ResponseStatus(HttpStatus.CREATED)
     public InquiryResponse send(@AuthenticationPrincipal Jwt jwt, @PathVariable long postId,
@@ -31,7 +31,7 @@ public class InquiryController {
         return inquiryService.send(userId(jwt), postId, request.message());
     }
 
-    // Returns one page of the inquiries the signed-in user sent. newest first.
+    /** Returns one page of the inquiries the signed-in user sent, newest first. */
     @GetMapping("/inquiries")
     public InquiryPage listMine(@AuthenticationPrincipal Jwt jwt,
                                 @RequestParam(defaultValue = "0") int page,

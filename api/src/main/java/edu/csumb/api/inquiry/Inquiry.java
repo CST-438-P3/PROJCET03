@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 
-// One row of inquiries: a message a user sent to a shelter about one of its posts.
+/** One row of inquiries: a message a user sent to a shelter about one of its posts. */
 @Entity
 @Table(name = "inquiries")
 public class Inquiry {
@@ -24,7 +24,7 @@ public class Inquiry {
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
-    // The post its about.
+    // The post it's about.
     @Column(name = "post_id", nullable = false, updatable = false)
     private Long postId;
 
@@ -34,11 +34,11 @@ public class Inquiry {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    // For JPA only.
+    /** For JPA only. */
     protected Inquiry() {
     }
 
-    // A new inquiry from this user about this post. The message should already be checked by InquiryRules.
+    /** A new inquiry from this user about this post. The message should already be checked by InquiryRules. */
     public Inquiry(long userId, long postId, String message) {
         this.userId = userId;
         this.postId = postId;
