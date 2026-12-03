@@ -90,10 +90,10 @@ class AdminShelterControllerTest extends ApiIntegrationTest {
 
     @Test
     void unknownZipIs400() {
-        json(SHELTER.replace("93940", "10001")).auth().oauth2(admin)
+        json(SHELTER.replace("93940", "00000")).auth().oauth2(admin)
             .when().post("/admin/shelters")
             .then().statusCode(400)
-            .body("detail", equalTo("We don't know ZIP code 10001"));
+            .body("detail", equalTo("We don't know ZIP code 00000"));
         assertEquals(1, count("shelters"));
     }
 

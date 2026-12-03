@@ -1,7 +1,6 @@
 # Runbook
 
 How to build, run, check and fix Furever Near. Written for someone who has never seen this project.
-Steps marked **TODO (after first deploy)** get filled in once the API is live on Render.
 
 - [Build and run from a fresh clone](#build-and-run-from-a-fresh-clone)
 - [Run the tests](#run-the-tests)
@@ -9,6 +8,7 @@ Steps marked **TODO (after first deploy)** get filled in once the API is live on
   - [Reset the database (optional)](#reset-the-database-optional)
 - [Local problems and fixes](#local-problems-and-fixes)
 - [Deploy](#deploy)
+  - [Make or revoke an admin](#make-or-revoke-an-admin)
 - [Roll back to the previous release](#roll-back-to-the-previous-release)
 - [Rotate a secret](#rotate-a-secret)
 - [Logs and health](#logs-and-health)
@@ -246,14 +246,58 @@ what you expected, and your OS and Docker version (`docker --version`).
 
 ## Deploy
 
-The API runs on Render (free web service) from `render.yaml`, the database on Neon (free Postgres).
-Production deploys only from a tagged GitHub release (`v0.3.0`, ...), cut by the sprint's merge captain.
+Production is two Render services from `render.yaml`: the API (`project03-api`, Docker) and the web app
+(`project03-web`, a static site). The database is Neon (free Postgres). Production deploys only from a tagged
+GitHub release (`v0.3.0`, ...), cut by the sprint's merge captain.
+
+### First deploy (once)
+
+1. **Neon:** create a project (region US West), then copy from its connection details the host
+   (`ep-....neon.tech`), database name, user and password. Flyway creates every table and loads the ZIP codes
+   on the API's first start.
+2. **Render:** New, then **Blueprint**, pick this repo. Render reads `render.yaml` and asks for each
+   `sync: false` value:
+
+   | Service | Key | Value |
+   |---|---|---|
+   | api | `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | From Neon, step 1 |
+   | api | `RESCUE_GROUPS_API_KEY` | The team's Rescue Groups key (ask Joshua) |
+   | api | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From the OAuth apps (ask Doyoung) |
+   | api | `CORS_ORIGINS` | The web app's URL, for example `https://project03-web.onrender.com` (no `/` at the end) |
+   | web | `EXPO_PUBLIC_API_URL` | The API's URL, for example `https://project03-api.onrender.com` |
+   | web | `EXPO_PUBLIC_GITHUB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID` | The same client IDs as the API |
+
+   You only know the two URLs after Render creates the services. Put a placeholder first, then fix
+   `CORS_ORIGINS` and `EXPO_PUBLIC_API_URL` and redeploy both (the web app reads its values at build time).
+3. **OAuth apps:** add the web app's URL as an allowed redirect URI in the GitHub OAuth app and the
+   Google OAuth client, next to `http://localhost:8081`.
+4. Check health (see "Logs and health"), open the web app and sign in.
+
+> ✅ **Done when:** `https://<api>/actuator/health` shows `"status":"UP"` and you can sign in on the web app.
+> ❌ **If not:** see "Logs and health". A CORS error in the browser console means `CORS_ORIGINS` doesn't match
+> the web app's URL exactly.
+
+Free Render services sleep after 15 minutes without requests, so the first request can take about a minute.
+Open the health URL a few minutes before a demo.
+
+### Each release
 
 1. The captain publishes the GitHub release for the sprint (tag `vX.Y.Z` on `main`).
-2. In Render, open the `project03-api` service and deploy that tag's commit.
-3. Wait for Render to show the deploy as live, then check health (see "Logs and health").
+2. In Render, open each service, **Manual Deploy**, **Deploy a specific commit**, and pick that tag's commit.
+3. Wait until both show **Live**, then check health.
 
-**TODO (after first deploy):** the API URL, the exact Render clicks, and the web app deploy.
+### Make or revoke an admin
+
+Roles live in the `users.role` column (`USER` or `ADMIN`). In the Neon console, **SQL Editor**:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'someone@example.com';   -- make an admin
+UPDATE users SET role = 'USER'  WHERE email = 'someone@example.com';   -- revoke
+```
+
+The role is copied into the user's token when they sign in, so the change takes effect at their next sign-in.
+To show a revoke right away, have them **Sign out** and sign in again: every `/admin/...` request then
+returns 403. A token they already had keeps working until it expires (`JWT_TTL`, 1 hour in production).
 
 ## Roll back to the previous release
 
@@ -266,7 +310,7 @@ When a deploy breaks production, go back to the last release that worked:
 Database migrations only go forward. If the bad release added a Flyway migration, the old code still
 runs as long as the migration only added columns or tables; if it did more, ask the team before rolling back.
 
-**TODO (after first deploy):** try a rollback once and correct these steps.
+Then deploy the newer tag again the same way to roll forward.
 
 ## Rotate a secret
 
@@ -291,7 +335,7 @@ rotate it right away; deleting the commit is not enough.
 - The same ID comes back in the `X-Request-Id` response header. When someone reports an error,
   ask for that header (browser dev tools, Network tab) and search the logs for it.
 - Local logs: the `docker compose up` terminal, or `docker compose logs api`.
-- Production logs: Render, `project03-api` service, **Logs**. **TODO (after first deploy).**
+- Production logs: Render, `project03-api` service, **Logs**. Use the search box with the request ID.
 
 ## Database unreachable
 

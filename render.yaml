@@ -1,12 +1,15 @@
+# Render Blueprint for production: the API (Docker) and the web app (static site).
+# Deploy steps, the URLs and what to put in each "sync: false" value are in docs/runbook.md, section "Deploy".
 services:
   - type: web
     name: project03-api
     runtime: docker
     rootDir: api
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /actuator/health
     envVars:
+      # Neon connection. DATABASE_SSLMODE must be "require" for Neon.
       - key: DATABASE_HOST
         sync: false
       - key: DATABASE_NAME
@@ -16,9 +19,20 @@ services:
       - key: DATABASE_PASSWORD
         sync: false
       - key: DATABASE_SSLMODE
-        sync: false
+        value: require
       - key: JWT_SECRET
         generateValue: true
+      # One hour, so a demo isn't signed out halfway through (the local default is 15 minutes).
+      - key: JWT_TTL
+        value: PT1H
+      # The web app's URL, so the browser may call the API.
+      - key: CORS_ORIGINS
+        sync: false
+      # Real pets from Rescue Groups instead of the fake list.
+      - key: SPRING_PROFILES_ACTIVE
+        value: pet-provider
+      - key: RESCUE_GROUPS_API_KEY
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
@@ -26,4 +40,25 @@ services:
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET
+        sync: false
+
+  - type: web
+    name: project03-web
+    runtime: static
+    buildCommand: cd app && npm ci && npx expo export --platform web
+    staticPublishPath: app/dist
+    # The app has one page, so every path serves index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Bundled into the app at build time, so only public values. The API's URL, and the same client IDs as the API.
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
+      - key: EXPO_PUBLIC_GITHUB_CLIENT_ID
+        sync: false
+      - key: EXPO_PUBLIC_GOOGLE_CLIENT_ID
         sync: false
