@@ -12,10 +12,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdminScreen } from './src/AdminScreen';
 import { FavoritesScreen } from './src/FavoritesScreen';
 import { LoginScreen } from './src/LoginScreen';
+import { MyShelterScreen } from './src/MyShelterScreen';
 import { NearbyScreen } from './src/NearbyScreen';
 import { getNearbyPets } from './src/nearbyApi';
 import { PostDetailScreen } from './src/PostDetailScreen';
 import { rolesFromToken } from './src/roles';
+import { listMyShelters } from './src/staffApi';
 import { tokenStore } from './src/tokenStore';
 import { useSignIn } from './src/useSignIn';
 
@@ -30,6 +32,8 @@ export default function App() {
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [isStaff, setIsStaff] = useState(false);
+  const [myShelterOpen, setMyShelterOpen] = useState(false);
 
   const signIn = useSignIn();
 
@@ -63,6 +67,14 @@ export default function App() {
   useEffect(() => {
     if (signedIn) void tokenStore.get().then((token) => setIsAdmin(rolesFromToken(token).includes('ADMIN')));
   }, [signedIn]);
+
+  // After sign-in, shows the My shelter button only if the user is staff somewhere. If the check fails, it stays hidden.
+  // On sign out, closes My shelter and hides the button, so the next user doesn't see it.
+  useEffect(() => {
+    setMyShelterOpen(false);
+    setIsStaff(false);
+    if (signedIn) void listMyShelters().then((shelters) => setIsStaff(shelters.length > 0), () => setIsStaff(false));
+  }, [signedIn]);
   const [loaded, error] = useFonts({
     BricolageGrotesque_400Regular,
     BricolageGrotesque_600SemiBold,
@@ -76,17 +88,23 @@ export default function App() {
       {!signedIn && <LoginScreen onSignIn={async (provider) => { if (await signIn(provider)) setSignedIn(true); }} />}
       {/* Search stays mounted under the other pages, so going back keeps the results. */}
       {signedIn && (
-        <View style={{ flex: 1, display: openPet || adminOpen || favoritesOpen ? 'none' : 'flex' }}>
+        <View style={{ flex: 1, display: openPet || adminOpen || favoritesOpen || myShelterOpen ? 'none' : 'flex' }}>
           <NearbyScreen
             loadPets={getNearbyPets}
             onOpenPet={setOpenPet}
             onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
             onOpenFavorites={() => setFavoritesOpen(true)}
+            onOpenMyShelter={isStaff ? () => setMyShelterOpen(true) : undefined}
             onSignOut={() => void tokenStore.clear().then(signOut)}
           />
         </View>
       )}
       {signedIn && adminOpen && <AdminScreen onBack={() => setAdminOpen(false)} />}
+
+      {/* Like favorites, My shelter closes while a pet is open, so it reloads when you come back. */}
+      {signedIn && myShelterOpen && !openPet && (
+        <MyShelterScreen onBack={() => setMyShelterOpen(false)} onOpenPost={(post) => setOpenPet({ id: post.id })} />
+      )}
 
       {/* Favorites closes while a pet is open, so it reloads when you come back and a removed heart is gone. */}
       {signedIn && favoritesOpen && !openPet && (

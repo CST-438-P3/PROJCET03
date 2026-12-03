@@ -19,9 +19,11 @@ type NearbyScreenProps = {
   onOpenFavorites?: () => void;
   // Clears the token and goes back to the login page (S1).
   onSignOut?: () => void;
+  // Opens the staff's own shelter posts (S7). Only passed for shelter staff, so the button shows only for them.
+  onOpenMyShelter?: () => void;
 };
 
-export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin, onOpenFavorites, onSignOut }: NearbyScreenProps) {
+export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin, onOpenFavorites, onSignOut, onOpenMyShelter }: NearbyScreenProps) {
   const [zip, setZip] = useState('93933');
   const [distance, setDistance] = useState('10');
   const [pets, setPets] = useState<NearbyPet[]>([]);
@@ -65,6 +67,11 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
           {onOpenFavorites && (
             <Pressable role="button" onPress={onOpenFavorites} style={styles.favoritesButton}>
               <Text style={styles.favoritesButtonText}>♥ My favorites</Text>
+            </Pressable>
+          )}
+          {onOpenMyShelter && (
+            <Pressable role="button" onPress={onOpenMyShelter} style={styles.adminButton}>
+              <Text style={styles.adminText}>My shelter</Text>
             </Pressable>
           )}
           {onOpenAdmin && (
