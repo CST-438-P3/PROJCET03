@@ -2,6 +2,7 @@ package edu.csumb.api.user;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import edu.csumb.api.ApiIntegrationTest;
 import java.time.Instant;
@@ -62,6 +63,52 @@ class UserControllerTest extends ApiIntegrationTest {
     @Test
     void tokenForDeletedUserIs401() {
         given().auth().oauth2(tokenFor(999L)).when().get("/users/me").then().statusCode(401);
+    }
+
+    @Test
+    void deleteMeRemovesMyAccountAndMyDataOnly() {
+        addZip("93933", 36.65, -121.80);
+        long shelter = addShelter("Shelter", "93933");
+        long post = addPost(shelter, "Luna", "CAT");
+        long other = addUser("other@example.com");
+        long me = addUser("me@example.com");
+        addStaff(me, shelter);
+        addFavorite(me, post);
+        addInquiry(me, post, "Is Luna still here?");
+        addFavorite(other, post);
+        String token = tokenFor(me);
+
+        given().auth().oauth2(token).when().delete("/users/me").then().statusCode(204);
+
+        for (String table : new String[] {"users", "identities", "shelter_staff", "favorites", "inquiries"}) {
+            Integer left = jdbc.queryForObject(
+                "SELECT count(*) FROM " + table + " WHERE " + (table.equals("users") ? "id" : "user_id") + " = ?",
+                Integer.class, me);
+            assertEquals(0, left, table);
+        }
+        // The other user, the shelter and its post are untouched.
+        assertEquals(1,
+            jdbc.queryForObject("SELECT count(*) FROM favorites WHERE user_id = ?", Integer.class, other));
+        given().auth().oauth2(tokenFor(other)).when().get("/posts/" + post).then().statusCode(200);
+    }
+
+    @Test
+    void oldTokenIs401EverywhereAfterDelete() {
+        long me = addUser("me@example.com");
+        String token = tokenFor(me);
+        given().auth().oauth2(token).when().delete("/users/me").then().statusCode(204);
+
+        given().auth().oauth2(token).when().get("/users/me").then().statusCode(401);
+        given().auth().oauth2(token).when().get("/favorites").then().statusCode(401);
+        given().auth().oauth2(token).when().delete("/users/me").then().statusCode(401);
+    }
+
+    @Test
+    void deleteWithoutTokenIs401AndDeletesNothing() {
+        addUser("me@example.com");
+        given().when().delete("/users/me").then().statusCode(401);
+        assertEquals(1,
+            jdbc.queryForObject("SELECT count(*) FROM users", Integer.class));
     }
 
     @Test
