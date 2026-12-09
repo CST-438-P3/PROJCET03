@@ -53,3 +53,18 @@ test('any 401 sends you back to the login page', async () => {
 
   expect(await login()).toBeTruthy();
 });
+
+test('Delete account asks first, then deletes, clears the token and shows the login page', async () => {
+  respond(200);
+  await render(<App />);
+  await fireEvent.press(await login());
+  await fireEvent.press(await screen.findByRole('button', { name: 'Delete account' }));
+  respond(204);
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Yes, delete my account' }));
+
+  expect(await login()).toBeTruthy();
+  expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringContaining('/users/me'), expect.objectContaining({ method: 'DELETE' }));
+  expect(tokenStore.clear).toHaveBeenCalled();
+});

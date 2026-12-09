@@ -100,6 +100,11 @@ export default function App() {
             onOpenFavorites={() => setFavoritesOpen(true)}
             onOpenMyShelter={isStaff ? () => setMyShelterOpen(true) : undefined}
             onSignOut={() => void tokenStore.clear().then(signOut)}
+            onDeleteAccount={async () => {
+              await api('/users/me', { method: 'DELETE' });
+              await tokenStore.clear();
+              signOut();
+            }}
           />
         </View>
       )}
