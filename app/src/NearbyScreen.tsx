@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Pressable, PressableStateCallbackType, Scroll
 import { color, font } from './theme';
 import { getNearbyPets, NearbyPage, NearbyPet } from './nearbyApi';
 import { ApiError } from './api';
+import { cleanText } from './cleanText';
 
 type Loader = (zip: string, distance: number, species?: undefined, page?: number, size?: number) => Promise<NearbyPet[] | NearbyPage>;
 
@@ -153,7 +154,8 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
                 <Text style={styles.distance}>{pet.distanceMiles} mi</Text>
               </View>
               <Text style={styles.meta}>{pet.species === 'CAT' ? 'Cat' : 'Dog'} · {pet.shelter.name}</Text>
-              {!!pet.description && <Text style={styles.description}>{pet.description}</Text>}
+              {/* Only the start shows here. The full text is on the pet's page. */}
+              {!!pet.description && <Text numberOfLines={3} style={styles.description}>{cleanText(pet.description)}</Text>}
             </Pressable>
           ))}
         </View>

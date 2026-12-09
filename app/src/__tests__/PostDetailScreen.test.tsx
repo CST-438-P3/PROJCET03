@@ -133,3 +133,21 @@ test('an adopted pet has no Ask about box', async () => {
   expect(await screen.findByText('Mochi found a home')).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Ask about Mochi' })).toBeNull();
 });
+test('a search result shows its own listing without loading a post', async () => {
+  const loadPost = jest.fn();
+  const listing: Post = { ...mochi, id: 99, description: 'Hi, I&#39;m Mochi.\n&nbsp;\nI like naps.' };
+  await render(<PostDetailScreen postId={99} distanceMiles={4} onBack={() => {}} loadPost={loadPost} listing={listing} />);
+
+  expect(await screen.findByRole('heading', { name: 'Mochi' })).toBeTruthy();
+  expect(loadPost).not.toHaveBeenCalled();
+  expect(screen.getByText("Hi, I'm Mochi.\n\nI like naps.")).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save Mochi to favorites' })).toBeNull();
+});
+
+test('an age the API sends as null shows as Unknown', async () => {
+  const listing = { ...mochi, ageMonths: null } as unknown as Post;
+  await render(<PostDetailScreen postId={7} onBack={() => {}} listing={listing} />);
+
+  expect(await screen.findByText('Unknown')).toBeTruthy();
+  expect(screen.queryByText('Under 1 month')).toBeNull();
+});

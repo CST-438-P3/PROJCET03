@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from './api';
+import { cleanText } from './cleanText';
 import { FavoriteButton } from './FavoriteButton';
 import { InquiryBox } from './InquiryBox';
 import { getPost } from './postsApi';
@@ -18,6 +19,9 @@ type PostDetailProps = {
   onBack: () => void;
   // Tests pass a fake here. The real app uses the API.
   loadPost?: (postId: number) => Promise<Post>;
+  // A search result. Search pets come from Rescue Groups and are not our posts, so the page shows
+  // this as it is instead of loading a post, and has no heart or "Ask about" box.
+  listing?: Post;
 };
 
 /** Turns months into "Under 1 month", "5 months", "1 year" or "2 years 3 months". */
@@ -37,8 +41,8 @@ function titleCase(word: string): string {
 }
 
 /** One pet's page: photo, facts, shelter and about (S6). */
-export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = getPost }: PostDetailProps) {
-  const [post, setPost] = useState<Post | null>(null);
+export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = getPost, listing }: PostDetailProps) {
+  const [post, setPost] = useState<Post | null>(listing ?? null);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -57,8 +61,8 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
   }, [postId, loadPost]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!listing) void load();
+  }, [load, listing]);
 
   // Android's back button goes back to search instead of closing the app.
   useEffect(() => {
@@ -110,7 +114,7 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
     .join(' · ');
   const facts = [
     { label: 'Species', value: post.species === 'CAT' ? 'Cat' : 'Dog' },
-    { label: 'Age', value: post.ageMonths === undefined ? 'Unknown' : formatAge(post.ageMonths) },
+    { label: 'Age', value: post.ageMonths == null ? 'Unknown' : formatAge(post.ageMonths) },
     { label: 'Size', value: post.size ? titleCase(post.size) : 'Unknown' },
   ];
 
@@ -137,7 +141,7 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
             <Pressable role="button" accessibilityLabel="Back to search" onPress={onBack} style={styles.roundButton}>
               <Text style={styles.backArrow}>←</Text>
             </Pressable>
-            <FavoriteButton postId={post.id} petName={post.name} startsSaved={post.favorite ?? false} />
+            {!listing && <FavoriteButton postId={post.id} petName={post.name} startsSaved={post.favorite ?? false} />}
           </View>
         </View>
 
@@ -165,7 +169,7 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
           {!!post.description && (
             <View style={styles.about}>
               <Text role="heading" aria-level={2} style={styles.sectionTitle}>About {post.name}</Text>
-              <Text style={styles.description}>{post.description}</Text>
+              <Text style={styles.description}>{cleanText(post.description)}</Text>
             </View>
           )}
 
@@ -176,7 +180,7 @@ export function PostDetailScreen({ postId, distanceMiles, onBack, loadPost = get
           )}
 
           {/* Only pets still looking for a home can be asked about (S9) */}
-          {!adopted && <InquiryBox postId={post.id} petName={post.name} />}
+          {!adopted && !listing && <InquiryBox postId={post.id} petName={post.name} />}
         </View>
       </ScrollView>
     </SafeAreaView>
