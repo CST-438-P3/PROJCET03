@@ -22,9 +22,11 @@ type NearbyScreenProps = {
   onSignOut?: () => void;
   // Opens the staff's own shelter posts (S7). Only passed for shelter staff, so the button shows only for them.
   onOpenMyShelter?: () => void;
+  // Deletes the account for good (S4). Asks first; the caller signs out when it resolves.
+  onDeleteAccount?: () => Promise<void>;
 };
 
-export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin, onOpenFavorites, onSignOut, onOpenMyShelter }: NearbyScreenProps) {
+export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin, onOpenFavorites, onSignOut, onOpenMyShelter, onDeleteAccount }: NearbyScreenProps) {
   const [zip, setZip] = useState('93933');
   const [distance, setDistance] = useState('10');
   const [pets, setPets] = useState<NearbyPet[]>([]);
@@ -35,6 +37,9 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [speciesTab, setSpeciesTab] = useState<SpeciesTab>('ALL');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const visiblePets = speciesTab === 'ALL' ? pets : pets.filter((pet) => pet.species === speciesTab);
 
@@ -61,6 +66,17 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
       setError(e instanceof ApiError ? e.message : "We couldn't load nearby pets. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function deleteAccount() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteAccount?.();
+    } catch {
+      setDeleteError("We couldn't delete your account. Please try again.");
+      setDeleting(false);
     }
   }
 
@@ -168,6 +184,25 @@ export function NearbyScreen({ loadPets = getNearbyPets, onOpenPet, onOpenAdmin,
             </Pressable>
           </View>
         )}
+        {/* Kept at the bottom, away from everyday buttons, and asks before deleting. */}
+        {onDeleteAccount && (!confirmDelete ? (
+          <Pressable role="button" onPress={() => setConfirmDelete(true)} style={styles.deleteAccount}>
+            <Text style={styles.deleteAccountText}>Delete account</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.confirm}>
+            <Text style={styles.confirmText}>{"Delete your account? Your favorites and inquiries are deleted too. This can't be undone."}</Text>
+            <View style={styles.confirmRow}>
+              <Pressable role="button" disabled={deleting} onPress={() => setConfirmDelete(false)} style={styles.cancel}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable role="button" accessibilityLabel="Yes, delete my account" disabled={deleting} onPress={() => void deleteAccount()} style={styles.confirmDelete}>
+                {deleting ? <ActivityIndicator color={color.surface} /> : <Text style={styles.confirmDeleteText}>Delete</Text>}
+              </Pressable>
+            </View>
+            {!!deleteError && <Text role="alert" style={styles.deleteError}>{deleteError}</Text>}
+          </View>
+        ))}
       </ScrollView>
     </View>
   );
@@ -222,4 +257,14 @@ const styles = StyleSheet.create({
   pageButtonDisabled: { backgroundColor: color.surfaceDisabled },
   pageButtonText: { color: color.surface, fontFamily: font.semiBold },
   pageText: { color: color.ink, fontFamily: font.semiBold, textAlign: 'center', flex: 1 },
+  deleteAccount: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginTop: 24 },
+  deleteAccountText: { color: color.ink, fontFamily: font.semiBold, fontSize: 15, textDecorationLine: 'underline' },
+  confirm: { backgroundColor: color.dangerSurface, borderRadius: 20, padding: 16, gap: 12, marginTop: 24 },
+  confirmText: { color: color.ink, fontFamily: font.semiBold, fontSize: 15 },
+  confirmRow: { flexDirection: 'row', gap: 10 },
+  cancel: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { color: color.ink, fontFamily: font.semiBold, fontSize: 15 },
+  confirmDelete: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: color.danger, alignItems: 'center', justifyContent: 'center' },
+  confirmDeleteText: { color: color.surface, fontFamily: font.semiBold, fontSize: 15 },
+  deleteError: { color: color.danger, fontFamily: font.semiBold, fontSize: 14 },
 });

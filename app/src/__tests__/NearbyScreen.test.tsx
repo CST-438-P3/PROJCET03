@@ -93,3 +93,17 @@ test('shows ten-result pages and loads the next page', async () => {
   await waitFor(() => expect(view.getByText('Page 2 of 2 · 11 pets')).toBeTruthy());
   expect(loadPets).toHaveBeenLastCalledWith('93933', 10, undefined, 1, 10);
 });
+
+test('Delete account can be cancelled, and a failure keeps you here with an error', async () => {
+  const onDeleteAccount = jest.fn().mockRejectedValue(new Error('network'));
+  const view = await render(<NearbyScreen loadPets={async () => []} onDeleteAccount={onDeleteAccount} />);
+
+  await fireEvent.press(view.getByRole('button', { name: 'Delete account' }));
+  await fireEvent.press(view.getByRole('button', { name: 'Cancel' }));
+  expect(onDeleteAccount).not.toHaveBeenCalled();
+
+  await fireEvent.press(view.getByRole('button', { name: 'Delete account' }));
+  await fireEvent.press(view.getByRole('button', { name: 'Yes, delete my account' }));
+  expect(await view.findByRole('alert')).toBeTruthy();
+  expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+});
