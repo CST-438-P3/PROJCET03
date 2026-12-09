@@ -20,9 +20,11 @@ import { rolesFromToken } from './src/roles';
 import { listMyShelters } from './src/staffApi';
 import { tokenStore } from './src/tokenStore';
 import { useSignIn } from './src/useSignIn';
+import { Post } from './src/types';
 
 // The pet whose detail page is open. Search results have a distance, favorites don't.
-type OpenPet = { id: number; distanceMiles?: number };
+// A search result also keeps its listing, since search pets are not our posts.
+type OpenPet = { id: number; distanceMiles?: number; listing?: Post };
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(false);
@@ -95,7 +97,7 @@ export default function App() {
         <View style={{ flex: 1, display: openPet || adminOpen || favoritesOpen || myShelterOpen ? 'none' : 'flex' }}>
           <NearbyScreen
             loadPets={getNearbyPets}
-            onOpenPet={setOpenPet}
+            onOpenPet={(pet) => setOpenPet({ id: pet.id, listing: pet })}
             onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
             onOpenFavorites={() => setFavoritesOpen(true)}
             onOpenMyShelter={isStaff ? () => setMyShelterOpen(true) : undefined}
@@ -117,7 +119,7 @@ export default function App() {
         <FavoritesScreen onBack={() => setFavoritesOpen(false)} onOpenPet={(post) => setOpenPet({ id: post.id })} />
       )}
       {signedIn && openPet && (
-        <PostDetailScreen postId={openPet.id} distanceMiles={openPet.distanceMiles} onBack={() => setOpenPet(null)} />
+        <PostDetailScreen postId={openPet.id} distanceMiles={openPet.distanceMiles} listing={openPet.listing} onBack={() => setOpenPet(null)} />
       )}
       <StatusBar style="light" />
     </SafeAreaProvider>
