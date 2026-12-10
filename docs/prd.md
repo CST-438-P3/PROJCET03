@@ -143,3 +143,23 @@ shelter staff can post.
 - **Given** I am an admin, **when** I grant a user the shelter role for Shelter A, **then** they can
   create posts for Shelter A.
 - **Given** I am not an admin, **when** I call the admin endpoint, **then** I get 403.
+## Planned vs shipped (v1.0.0)
+
+Status at the final release. Shipped = every acceptance criterion works on production.
+Partly = the story works but one criterion does not.
+
+| Story | Status | What shipped, and what did not | Issues and PRs |
+|---|---|---|---|
+| S1 Sign in with GitHub | Shipped | GitHub sign-in through our own `/auth` endpoint, then Nearby | [#22](https://github.com/CST-438-P3/PROJCET03/issues/22), [#25](https://github.com/CST-438-P3/PROJCET03/issues/25) |
+| S2 Sign in with Google | Shipped | Google sign-in through our own `/auth` endpoint | [#23](https://github.com/CST-438-P3/PROJCET03/issues/23) |
+| S3 Update profile and location | Not shipped | No profile screen. ZIP and distance are typed on Nearby each time | none |
+| S4 Delete account | Shipped | `DELETE /users/me` removes the user and their rows; old tokens get 401 | [#65](https://github.com/CST-438-P3/PROJCET03/issues/65), [#67](https://github.com/CST-438-P3/PROJCET03/pull/67) |
+| S5 Nearby search | Partly | Search by ZIP and distance with Rescue Groups pets. Not met: distance shows 0 mi, our own shelter posts are not in the results, some species are wrong | [#26](https://github.com/CST-438-P3/PROJCET03/issues/26), [#27](https://github.com/CST-438-P3/PROJCET03/issues/27), [#13](https://github.com/CST-438-P3/PROJCET03/issues/13) (open) |
+| S6 View a post | Shipped | Post page with photo, facts, shelter and status. Search results open on their own page | [#29](https://github.com/CST-438-P3/PROJCET03/issues/29), [#66](https://github.com/CST-438-P3/PROJCET03/pull/66) |
+| S7 Manage shelter posts | Shipped | Staff create, edit, mark adopted and delete; other users get 403 | [#21](https://github.com/CST-438-P3/PROJCET03/issues/21), [#42](https://github.com/CST-438-P3/PROJCET03/issues/42), [#55](https://github.com/CST-438-P3/PROJCET03/issues/55), [#56](https://github.com/CST-438-P3/PROJCET03/issues/56) |
+| S8 Favorites | Shipped | Save and remove favorites on our posts, list in Favorites | [#14](https://github.com/CST-438-P3/PROJCET03/issues/14), [#33](https://github.com/CST-438-P3/PROJCET03/issues/33) |
+| S9 Send an inquiry | Partly | Adopters send an inquiry. Not met: staff have no inbox screen yet | [#15](https://github.com/CST-438-P3/PROJCET03/issues/15) |
+| S10 Admin manages shelters | Shipped | Admin adds shelters and staff; non-admins get 403 | [#40](https://github.com/CST-438-P3/PROJCET03/issues/40), [#41](https://github.com/CST-438-P3/PROJCET03/issues/41) |
+
+7 of 10 stories shipped, 2 partly, 1 not shipped (S3). Open issues left: [#13](https://github.com/CST-438-P3/PROJCET03/issues/13),
+[#18](https://github.com/CST-438-P3/PROJCET03/issues/18), [#28](https://github.com/CST-438-P3/PROJCET03/issues/28) (Playwright in CI), [#30](https://github.com/CST-438-P3/PROJCET03/issues/30), [#62](https://github.com/CST-438-P3/PROJCET03/issues/62).
